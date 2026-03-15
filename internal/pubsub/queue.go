@@ -8,9 +8,14 @@ import (
 )
 
 func PublishJSON[T any](ch *amqp.Channel, exchange, key string, val T) error {
+func PublishJSON[T any](
+	ch *amqp.Channel,
+	exchange, key string,
+	val T,
+) error {
 	msg, err := json.Marshal(val)
 	if err != nil {
-		return err
+		return fmt.Errorf("Error marshalling JSON: %w", err)
 	}
 	err = ch.PublishWithContext(
 		context.Background(),
@@ -24,7 +29,7 @@ func PublishJSON[T any](ch *amqp.Channel, exchange, key string, val T) error {
 		},
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("publish with context: %w", err)
 	}
 	return nil
 }

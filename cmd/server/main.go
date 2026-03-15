@@ -41,7 +41,7 @@ func main() {
 				},
 			)
 			if err != nil {
-				log.Fatal(err)
+				log.Printf("Unable to pause game: %v", err)
 			}
 		case "resume":
 			log.Println("Resuming game...")
@@ -54,8 +54,10 @@ func main() {
 				},
 			)
 			if err != nil {
-				log.Fatal(err)
+				log.Printf("Unable to resume game: %v", err)
 			}
+		case "help":
+			gamelogic.PrintServerHelp()
 		case "quit":
 			log.Println("Quitting game...")
 			return

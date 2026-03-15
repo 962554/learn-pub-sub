@@ -1,8 +1,6 @@
 package pubsub
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -14,32 +12,6 @@ const (
 	Durable   SimpleQueueType = "durable"
 	Transient SimpleQueueType = "transient"
 )
-
-func PublishJSON[T any](
-	ch *amqp.Channel,
-	exchange, key string,
-	val T,
-) error {
-	msg, err := json.Marshal(val)
-	if err != nil {
-		return fmt.Errorf("Error marshalling JSON: %w", err)
-	}
-	err = ch.PublishWithContext(
-		context.Background(),
-		exchange,
-		key,
-		false,
-		false,
-		amqp.Publishing{
-			ContentType: "application/json",
-			Body:        msg,
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("publish with context: %w", err)
-	}
-	return nil
-}
 
 func DeclareAndBind(
 	conn *amqp.Connection,

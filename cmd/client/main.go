@@ -18,21 +18,20 @@ func main() {
 	fmt.Println("Starting Peril client...")
 	conn, err := amqp.Dial(ConnectString)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("could not create amqp connection: %v", err)
 	}
 	defer conn.Close()
 
 	username, err := gamelogic.ClientWelcome()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("could not create a username: %v", err)
 	}
 
 	game := gamelogic.NewGameState(username)
 
-	// _, _, err = pubsub.DeclareAndBind(conn, routing.ExchangePerilDirect, routing.PauseKey+"."+username, routing.PauseKey, pubsub.Transient)
 	err = pubsub.SubscribeJSON(conn, routing.ExchangePerilDirect, routing.PauseKey+"."+username, routing.PauseKey, pubsub.Transient, app.HandlerPause(game))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("could not subscribe to pause: %v", err)
 	}
 
 	for {

@@ -19,11 +19,19 @@ func main() {
 		log.Fatal(err)
 	}
 	defer conn.Close()
+
 	ch, err := conn.Channel()
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	_, _, err = pubsub.DeclareAndBind(conn, routing.ExchangePerilTopic, routing.GameLogSlug, routing.GameLogSlug+".*", pubsub.Durable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	gamelogic.PrintServerHelp()
+
 	for {
 		words := gamelogic.GetInput()
 		if len(words) == 0 {

@@ -11,8 +11,8 @@ import (
 type SimpleQueueType string
 
 const (
-	durable   SimpleQueueType = "durable"
-	transient SimpleQueueType = "transient"
+	Durable   SimpleQueueType = "durable"
+	Transient SimpleQueueType = "transient"
 )
 
 func PublishJSON[T any](
@@ -53,7 +53,7 @@ func DeclareAndBind(
 		return nil, amqp.Queue{}, fmt.Errorf("failed to create channel: %w", err)
 	}
 
-	d, t := queueType == durable, queueType == transient
+	d, t := queueType == Durable, queueType == Transient
 	// func (ch *Channel) QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args Table) (Queue, error)
 	queue, err := ch.QueueDeclare(queueName, d, t, t, false, nil)
 	if err != nil {

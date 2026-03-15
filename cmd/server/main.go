@@ -3,9 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/pubsub"
@@ -61,20 +58,9 @@ func main() {
 			}
 		case "quit":
 			log.Println("Quitting game...")
+			return
 		default:
 			log.Println("Invalid command")
 		}
-		if words[0] == "quit" {
-			return
-		}
 	}
-
-	log.Println("Connected to server was successful")
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, os.Interrupt)
-	signal.Notify(signalChan, os.Kill)
-	signal.Notify(signalChan, syscall.SIGTERM)
-	s := <-signalChan
-	log.Printf("Got signal: %q; shutting down server", s)
-	return
 }

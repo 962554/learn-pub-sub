@@ -13,3 +13,10 @@ func HandlerPause(gs *gamelogic.GameState) func(routing.PlayingState) {
 		gs.HandlePause(r)
 	}
 }
+
+func HandlerMove(gs *gamelogic.GameState) func(gamelogic.ArmyMove) {
+	return func(r gamelogic.ArmyMove) {
+		defer fmt.Print("> ")
+		gs.HandleMove(r)
+	}
+}

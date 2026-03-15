@@ -3,9 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/pubsub"
@@ -34,11 +31,36 @@ func main() {
 		log.Fatal(err)
 	}
 
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, os.Interrupt)
-	signal.Notify(signalChan, os.Kill)
-	signal.Notify(signalChan, syscall.SIGTERM)
-	s := <-signalChan
-	log.Printf("Got signal: %q; shutting down client", s)
-	return
+	game := gamelogic.NewGameState(username)
+	for {
+		words := gamelogic.GetInput()
+		if len(words) == 0 {
+			continue
+		}
+		switch words[0] {
+		case "spawn":
+			err := game.CommandSpawn(words)
+			if err != nil {
+				log.Printf("unable to spawn unit: %v: %s", words, err.Error())
+				continue
+			}
+		case "move":
+			_, err := game.CommandMove(words)
+			if err != nil {
+				log.Printf("unable to move unit: %v: %s", words, err.Error())
+				continue
+			}
+		case "status":
+			game.CommandStatus()
+		case "help":
+			gamelogic.PrintClientHelp()
+		case "spam":
+			log.Println("Spamming not allowed yet!")
+		case "quit":
+			gamelogic.PrintQuit()
+			return
+		default:
+			log.Println("Invalid command")
+		}
+	}
 }

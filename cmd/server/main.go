@@ -16,18 +16,19 @@ func main() {
 	fmt.Println("Starting Peril server...")
 	conn, err := amqp.Dial(ConnectString)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("could not create amqp connections: %v", err)
 	}
 	defer conn.Close()
 
 	ch, err := conn.Channel()
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("could not create amqp channel: %v", err)
+		return
 	}
 
 	_, _, err = pubsub.DeclareAndBind(conn, routing.ExchangePerilTopic, routing.GameLogSlug, routing.GameLogSlug+".*", pubsub.Durable)
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("could not declare and bind queue: %s to exchange: %s: %v", routing.GameLogSlug, routing.ExchangePerilTopic, err)
 	}
 
 	gamelogic.PrintServerHelp()

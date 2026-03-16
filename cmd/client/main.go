@@ -24,24 +24,28 @@ func main() {
 
 	username, err := gamelogic.ClientWelcome()
 	if err != nil {
-		log.Fatalf("could not create a username: %v", err)
+		log.Printf("could not create a username: %v", err)
+		return
 	}
 
 	game := gamelogic.NewGameState(username)
 
 	err = pubsub.SubscribeJSON(conn, routing.ExchangePerilDirect, routing.PauseKey+"."+username, routing.PauseKey, pubsub.Transient, app.HandlerPause(game))
 	if err != nil {
-		log.Fatalf("could not subscribe to pause: %v", err)
+		log.Printf("could not subscribe to pause: %v", err)
+		return
 	}
 
 	err = pubsub.SubscribeJSON(conn, routing.ExchangePerilTopic, routing.ArmyMovesPrefix+"."+username, routing.ArmyMovesPrefix+".*", pubsub.Transient, app.HandlerMove(game))
 	if err != nil {
-		log.Fatalf("could not subscribe to moves: %v", err)
+		log.Printf("could not subscribe to moves: %v", err)
+		return
 	}
 
 	pubCh, err := conn.Channel()
 	if err != nil {
-		log.Fatalf("could not create publish channel: %v", err)
+		log.Printf("could not create publish channel: %v", err)
+		return
 	}
 
 	for {

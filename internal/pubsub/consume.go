@@ -24,7 +24,7 @@ func SubscribeJSON[T any](
 	queueType SimpleQueueType, // an enum to represent "durable" or "transient"
 	handler func(T) Acktype,
 ) error {
-	ach, _, err := DeclareAndBind(conn, exchange, queueName, key, Durable)
+	ach, _, err := DeclareAndBind(conn, exchange, queueName, key, queueType)
 	if err != nil {
 		return fmt.Errorf(
 			"unable to declare and bind queue: %s to exchange: %s: %v",

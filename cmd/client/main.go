@@ -56,9 +56,16 @@ func main() {
 		return
 	}
 
-	pubCh, err := conn.Channel()
+	err = pubsub.SubscribeJSON(
+		conn,
+		routing.ExchangePerilTopic,
+		routing.WarRecognitionsPrefix,
+		routing.WarRecognitionsPrefix+".*",
+		pubsub.Durable,
+		app.HandlerWar(game),
+	)
 	if err != nil {
-		log.Printf("could not create publish channel: %v", err)
+		log.Printf("could not subscribe to war recognitions: %v", err)
 		return
 	}
 

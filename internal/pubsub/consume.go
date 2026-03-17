@@ -24,7 +24,7 @@ func SubscribeJSON[T any](
 	queueType SimpleQueueType, // an enum to represent "durable" or "transient"
 	handler func(T) Acktype,
 ) error {
-	ach, _, err := DeclareAndBind(conn, exchange, queueName, key, queueType)
+	subscribeCh, _, err := DeclareAndBind(conn, exchange, queueName, key, queueType)
 	if err != nil {
 		return fmt.Errorf(
 			"unable to declare and bind queue: %s to exchange: %s: %v",
@@ -34,7 +34,7 @@ func SubscribeJSON[T any](
 		)
 	}
 
-	ch, err := ach.Consume(queueName, "", false, false, false, false, nil)
+	ch, err := subscribeCh.Consume(queueName, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("unable to create go channel of amqp Delivery structs: %v", err)
 	}

@@ -43,13 +43,19 @@ func main() {
 		return
 	}
 
+	pubCh, err := conn.Channel()
+	if err != nil {
+		log.Printf("client: could not create publish channel: %v", err)
+		return
+	}
+
 	err = pubsub.SubscribeJSON(
 		conn,
 		routing.ExchangePerilTopic,
 		routing.ArmyMovesPrefix+"."+username,
 		routing.ArmyMovesPrefix+".*",
 		pubsub.Transient,
-		app.HandlerMove(game),
+		app.HandlerMove(game, pubCh),
 	)
 	if err != nil {
 		log.Printf("could not subscribe to moves: %v", err)

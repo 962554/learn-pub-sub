@@ -26,20 +26,16 @@ func main() {
 		return
 	}
 
-	_, _, err = pubsub.DeclareAndBind(
+	err = pubsub.SubscribeGob(
 		conn,
 		routing.ExchangePerilTopic,
 		routing.GameLogSlug,
 		routing.GameLogSlug+".*",
 		pubsub.Durable,
+		HandlerGameLog(),
 	)
 	if err != nil {
-		log.Printf(
-			"could not declare and bind queue: %s to exchange: %s: %v",
-			routing.GameLogSlug,
-			routing.ExchangePerilTopic,
-			err,
-		)
+		log.Printf("could not subscribe to: %s: %v", routing.GameLogSlug, err)
 	}
 
 	gamelogic.PrintServerHelp()

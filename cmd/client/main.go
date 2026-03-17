@@ -68,7 +68,7 @@ func main() {
 		routing.WarRecognitionsPrefix,
 		routing.WarRecognitionsPrefix+".*",
 		pubsub.Durable,
-		app.HandlerWar(game),
+		app.HandlerWar(game, pubCh),
 	)
 	if err != nil {
 		log.Printf("could not subscribe to war recognitions: %v", err)

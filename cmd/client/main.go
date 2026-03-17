@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"log"
+	"strconv"
+	"time"
 
 	"github.com/bootdotdev/learn-pub-sub-starter/cmd/client/app"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
@@ -108,7 +110,28 @@ func main() {
 		case "help":
 			gamelogic.PrintClientHelp()
 		case "spam":
-			log.Println("Spamming not allowed yet!")
+			if len(words) != 2 {
+				log.Println("spam needs the number of messages to spam (max 1023); try again")
+				continue
+			}
+			num, err := strconv.ParseUint(words[1], 10, 10)
+			if err != nil {
+				log.Printf("error parsing number: %s: %v", words[1], err)
+				continue
+			}
+			for i := range num {
+				msg := gamelogic.GetMaliciousLog()
+				log.Printf("sending message %d/%d: %s\n", i, num, msg)
+				err = app.PublishGameLog(pubCh, routing.ExchangePerilTopic, username, routing.GameLog{
+					CurrentTime: time.Now(),
+					Username:    username,
+					Message:     msg,
+				})
+				if err != nil {
+					log.Printf("error publishing log: %v", err)
+				}
+			}
+
 		case "quit":
 			gamelogic.PrintQuit()
 			return

@@ -29,13 +29,13 @@ func DeclareAndBind(
 	// func (ch *Channel) QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args Table) (Queue, error)
 	queue, err := ch.QueueDeclare(queueName, d, t, t, false, nil)
 	if err != nil {
-		return nil, amqp.Queue{}, fmt.Errorf("failed to declare queue: %w", err)
+		return nil, amqp.Queue{}, fmt.Errorf("failed to declare queue: %s: %w", queueName, err)
 	}
 
 	// func (ch *Channel) QueueBind(name, key, exchange string, noWait bool, args Table) error
 	err = ch.QueueBind(queueName, key, exchange, false, nil)
 	if err != nil {
-		return nil, amqp.Queue{}, fmt.Errorf("failed to bind queue: %w", err)
+		return nil, amqp.Queue{}, fmt.Errorf("failed to bind queue: %s: %w", queueName, err)
 	}
 	return ch, queue, nil
 }

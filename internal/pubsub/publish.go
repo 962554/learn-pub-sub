@@ -1,7 +1,9 @@
 package pubsub
 
 import (
+	"bytes"
 	"context"
+	"encoding/gob"
 	"encoding/json"
 	"fmt"
 
@@ -26,6 +28,35 @@ func PublishJSON[T any](
 		amqp.Publishing{
 			ContentType: "application/json",
 			Body:        msg,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("publish with context: %w", err)
+	}
+	return nil
+}
+
+func PublishGob[T any](
+	ch *amqp.Channel,
+	exchange, key string,
+	val T,
+) error {
+	var msg bytes.Buffer
+
+	encoder := gob.NewEncoder(&msg)
+	err := encoder.Encode(val)
+	if err != nil {
+		return fmt.Errorf("Error encoding to Gob: %w", err)
+	}
+	err = ch.PublishWithContext(
+		context.Background(),
+		exchange,
+		key,
+		false, // mandatory
+		false, // immediate
+		amqp.Publishing{
+			ContentType: "application/gob",
+			Body:        msg.Bytes(),
 		},
 	)
 	if err != nil {

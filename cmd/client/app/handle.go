@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/pubsub"
@@ -50,25 +51,54 @@ func HandlerMove(
 
 func HandlerWar(
 	gs *gamelogic.GameState,
+	ch *amqp.Channel,
 ) func(war gamelogic.RecognitionOfWar) pubsub.Acktype {
 	return func(war gamelogic.RecognitionOfWar) pubsub.Acktype {
 		defer fmt.Print("> ")
-		outcome, _, _ := gs.HandleWar(war)
+		outcome, winner, loser := gs.HandleWar(war)
+
+		gl := routing.GameLog{
+			CurrentTime: time.Now(),
+			Username:    war.Attacker.Username,
+		}
+
 		switch outcome {
 		case gamelogic.WarOutcomeNotInvolved:
 			return pubsub.NackRequeue
 		case gamelogic.WarOutcomeNoUnits:
 			return pubsub.NackDiscard
 		case gamelogic.WarOutcomeOpponentWon:
+			gl.Message = winner + " won a war against " + loser
+			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
+			if err != nil {
+				return pubsub.NackRequeue
+			}
 			return pubsub.Ack
 		case gamelogic.WarOutcomeYouWon:
+			gl.Message = winner + " won a war against " + loser
+			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
+			if err != nil {
+				return pubsub.NackRequeue
+			}
 			return pubsub.Ack
 		case gamelogic.WarOutcomeDraw:
+			gl.Message = fmt.Sprintf("A war between %s and %s resulted in a draw", winner, loser)
+			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
+			if err != nil {
+				return pubsub.NackRequeue
+			}
 			return pubsub.Ack
-
-		default:
-			log.Println("Unknown outcome")
-			return pubsub.NackDiscard
 		}
+
+		log.Println("Unknown outcome")
+		return pubsub.NackDiscard
 	}
+}
+
+func PublishGameLog(ch *amqp.Channel, exchange, username string, gamelog routing.GameLog) error {
+	err := pubsub.PublishGob(ch, exchange, routing.GameLogSlug+"."+username, gamelog)
+	if err != nil {
+		return fmt.Errorf("unable to publish gob: %w", err)
+	}
+	return nil
 }

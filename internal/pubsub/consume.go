@@ -89,6 +89,11 @@ func SubscribeGob[T any](
 		)
 	}
 
+	err = subscribeCh.Qos(10, 0, true)
+	if err != nil {
+		return fmt.Errorf("unable to set QoS count: 10: %v", err)
+	}
+
 	ch, err := subscribeCh.Consume(queueName, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("unable to create go channel of amqp Delivery structs: %v", err)

@@ -25,9 +25,21 @@ func DeclareAndBind(
 		return nil, amqp.Queue{}, fmt.Errorf("failed to create channel: %w", err)
 	}
 
-	d, t := queueType == Durable, queueType == Transient
-	// func (ch *Channel) QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args Table) (Queue, error)
-	queue, err := ch.QueueDeclare(queueName, d, t, t, false, nil)
+	args := amqp.Table{
+		"x-dead-letter-exchange": "peril_dlx",
+	}
+
+	if err := args.Validate(); err != nil {
+		return nil, amqp.Queue{}, fmt.Errorf("failed to validate table: %v: %w", args, err)
+	}
+
+	queue, err := ch.QueueDeclare(queueName,
+		queueType == Durable,   // durable
+		queueType == Transient, // autoDelete
+		queueType == Transient, // exclusive
+		false,                  // noWait
+		args,                   // args
+	)
 	if err != nil {
 		return nil, amqp.Queue{}, fmt.Errorf("failed to declare queue: %s: %w", queueName, err)
 	}
@@ -37,5 +49,6 @@ func DeclareAndBind(
 	if err != nil {
 		return nil, amqp.Queue{}, fmt.Errorf("failed to bind queue: %s: %w", queueName, err)
 	}
+
 	return ch, queue, nil
 }

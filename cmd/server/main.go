@@ -26,9 +26,20 @@ func main() {
 		return
 	}
 
-	_, _, err = pubsub.DeclareAndBind(conn, routing.ExchangePerilTopic, routing.GameLogSlug, routing.GameLogSlug+".*", pubsub.Durable)
+	_, _, err = pubsub.DeclareAndBind(
+		conn,
+		routing.ExchangePerilTopic,
+		routing.GameLogSlug,
+		routing.GameLogSlug+".*",
+		pubsub.Durable,
+	)
 	if err != nil {
-		log.Printf("could not declare and bind queue: %s to exchange: %s: %v", routing.GameLogSlug, routing.ExchangePerilTopic, err)
+		log.Printf(
+			"could not declare and bind queue: %s to exchange: %s: %v",
+			routing.GameLogSlug,
+			routing.ExchangePerilTopic,
+			err,
+		)
 	}
 
 	gamelogic.PrintServerHelp()

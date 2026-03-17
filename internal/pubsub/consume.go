@@ -26,7 +26,12 @@ func SubscribeJSON[T any](
 ) error {
 	ach, _, err := DeclareAndBind(conn, exchange, queueName, key, Durable)
 	if err != nil {
-		return fmt.Errorf("unable to declare and bind queue: %s to exchange: %s: %v", queueName, exchange, err)
+		return fmt.Errorf(
+			"unable to declare and bind queue: %s to exchange: %s: %v",
+			queueName,
+			exchange,
+			err,
+		)
 	}
 
 	ch, err := ach.Consume(queueName, "", false, false, false, false, nil)

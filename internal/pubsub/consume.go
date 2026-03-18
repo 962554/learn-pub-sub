@@ -26,49 +26,20 @@ func SubscribeJSON[T any](
 	queueType SimpleQueueType, // an enum to represent "durable" or "transient"
 	handler func(T) Acktype,
 ) error {
-	subscribeCh, _, err := DeclareAndBind(conn, exchange, queueName, key, queueType)
-	if err != nil {
-		return fmt.Errorf(
-			"unable to declare and bind queue: %s to exchange: %s: %v",
-			queueName,
-			exchange,
-			err,
-		)
-	}
-
-	ch, err := subscribeCh.Consume(queueName, "", false, false, false, false, nil)
-	if err != nil {
-		return fmt.Errorf("unable to create go channel of amqp Delivery structs: %v", err)
-	}
-
-	go func() {
-		var body T
-		for msg := range ch {
-			if err := json.Unmarshal(msg.Body, &body); err != nil {
-				log.Printf("failed to unmarshal data for delivery: %s: %v", msg.MessageId, err)
+	return subscribe(
+		conn,
+		exchange,
+		queueName,
+		key,
+		queueType,
+		handler,
+		func(b []byte) (T, error) {
+			var body T
+			if err := json.Unmarshal(b, &body); err != nil {
+				return body, fmt.Errorf("failed to unmarshal data: %w", err)
 			}
-			ack := handler(body)
-			switch ack {
-			case Ack:
-				log.Println("Attempting to Ack ...")
-				if err := msg.Ack(false); err != nil {
-					log.Printf("failed to Ack: %s: %v", msg.MessageId, err)
-				}
-			case NackRequeue:
-				log.Println("Attempting to NackRequeue ...")
-				if err := msg.Nack(false, true); err != nil {
-					log.Printf("failed to NackRequeue: %s: %v", msg.MessageId, err)
-				}
-			case NackDiscard:
-				log.Println("Attempting to NackDiscard ...")
-				if err := msg.Nack(false, false); err != nil {
-					log.Printf("failed to NackDiscard: %s: %v", msg.MessageId, err)
-				}
-			}
-		}
-	}()
-
-	return nil
+			return body, nil
+		})
 }
 
 func SubscribeGob[T any](
@@ -79,7 +50,35 @@ func SubscribeGob[T any](
 	queueType SimpleQueueType, // an enum to represent "durable" or "transient"
 	handler func(T) Acktype,
 ) error {
-	subscribeCh, _, err := DeclareAndBind(conn, exchange, queueName, key, queueType)
+	return subscribe(
+		conn,
+		exchange,
+		queueName,
+		key,
+		queueType,
+		handler,
+		func(b []byte) (T, error) {
+			var body T
+			buf := bytes.NewBuffer(b)
+			decoder := gob.NewDecoder(buf)
+			err := decoder.Decode(&body)
+			if err != nil {
+				return body, fmt.Errorf("cannot gob decode message: %w", err)
+			}
+			return body, nil
+		})
+}
+
+func subscribe[T any](
+	conn *amqp.Connection,
+	exchange,
+	queueName,
+	key string,
+	simpleQueueType SimpleQueueType,
+	handler func(T) Acktype,
+	unmarshaller func([]byte) (T, error),
+) error {
+	subscribeCh, _, err := DeclareAndBind(conn, exchange, queueName, key, simpleQueueType)
 	if err != nil {
 		return fmt.Errorf(
 			"unable to declare and bind queue: %s to exchange: %s: %v",
@@ -101,13 +100,13 @@ func SubscribeGob[T any](
 
 	go func() {
 		var body T
+		var err error
 
 		for msg := range ch {
-			buf := bytes.NewBuffer(msg.Body)
-			decoder := gob.NewDecoder(buf)
-			err := decoder.Decode(&body)
+
+			body, err = unmarshaller(msg.Body)
 			if err != nil {
-				log.Printf("cannot gob decode message: %s: %v", msg.MessageId, err)
+				log.Printf("cannot unmarshal message: %s: %v", msg.MessageId, err)
 			}
 			ack := handler(body)
 			switch ack {

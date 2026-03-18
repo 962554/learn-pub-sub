@@ -17,8 +17,9 @@ func PublishJSON[T any](
 ) error {
 	msg, err := json.Marshal(val)
 	if err != nil {
-		return fmt.Errorf("Error marshalling JSON: %w", err)
+		return fmt.Errorf("error marshalling JSON: %w", err)
 	}
+
 	err = ch.PublishWithContext(
 		context.Background(),
 		exchange,
@@ -33,6 +34,7 @@ func PublishJSON[T any](
 	if err != nil {
 		return fmt.Errorf("publish with context: %w", err)
 	}
+
 	return nil
 }
 
@@ -44,10 +46,12 @@ func PublishGob[T any](
 	var msg bytes.Buffer
 
 	encoder := gob.NewEncoder(&msg)
+
 	err := encoder.Encode(val)
 	if err != nil {
-		return fmt.Errorf("Error encoding to Gob: %w", err)
+		return fmt.Errorf("error encoding to Gob: %w", err)
 	}
+
 	err = ch.PublishWithContext(
 		context.Background(),
 		exchange,
@@ -62,5 +66,6 @@ func PublishGob[T any](
 	if err != nil {
 		return fmt.Errorf("publish with context: %w", err)
 	}
+
 	return nil
 }

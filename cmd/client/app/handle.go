@@ -14,7 +14,9 @@ import (
 func HandlerPause(gs *gamelogic.GameState) func(routing.PlayingState) pubsub.Acktype {
 	return func(r routing.PlayingState) pubsub.Acktype {
 		defer fmt.Print("> ")
+
 		gs.HandlePause(r)
+
 		return pubsub.Ack
 	}
 }
@@ -25,6 +27,7 @@ func HandlerMove(
 ) func(gamelogic.ArmyMove) pubsub.Acktype {
 	return func(move gamelogic.ArmyMove) pubsub.Acktype {
 		defer fmt.Print("> ")
+
 		outcome := gs.HandleMove(move)
 		switch outcome {
 		case gamelogic.MoveOutComeSafe:
@@ -40,8 +43,10 @@ func HandlerMove(
 				})
 			if err != nil {
 				log.Printf("Unable to publish war: %v", err)
+
 				return pubsub.NackRequeue
 			}
+
 			return pubsub.Ack
 		default:
 			return pubsub.NackDiscard
@@ -55,6 +60,7 @@ func HandlerWar(
 ) func(war gamelogic.RecognitionOfWar) pubsub.Acktype {
 	return func(war gamelogic.RecognitionOfWar) pubsub.Acktype {
 		defer fmt.Print("> ")
+
 		outcome, winner, loser := gs.HandleWar(war)
 
 		gl := routing.GameLog{
@@ -69,28 +75,35 @@ func HandlerWar(
 			return pubsub.NackDiscard
 		case gamelogic.WarOutcomeOpponentWon:
 			gl.Message = winner + " won a war against " + loser
+
 			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
 			if err != nil {
 				return pubsub.NackRequeue
 			}
+
 			return pubsub.Ack
 		case gamelogic.WarOutcomeYouWon:
 			gl.Message = winner + " won a war against " + loser
+
 			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
 			if err != nil {
 				return pubsub.NackRequeue
 			}
+
 			return pubsub.Ack
 		case gamelogic.WarOutcomeDraw:
 			gl.Message = fmt.Sprintf("A war between %s and %s resulted in a draw", winner, loser)
+
 			err := PublishGameLog(ch, routing.ExchangePerilTopic, gl.Username, gl)
 			if err != nil {
 				return pubsub.NackRequeue
 			}
+
 			return pubsub.Ack
 		}
 
 		log.Println("Unknown outcome")
+
 		return pubsub.NackDiscard
 	}
 }
@@ -100,5 +113,6 @@ func PublishGameLog(ch *amqp.Channel, exchange, username string, gamelog routing
 	if err != nil {
 		return fmt.Errorf("unable to publish gob: %w", err)
 	}
+
 	return nil
 }

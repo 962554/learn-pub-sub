@@ -18,6 +18,7 @@ const ConnectString = "amqp://guest:guest@localhost:5672/"
 
 func main() {
 	fmt.Println("Starting Peril client...")
+
 	conn, err := amqp.Dial(ConnectString)
 	if err != nil {
 		log.Fatalf("could not create amqp connection: %v", err)
@@ -27,6 +28,7 @@ func main() {
 	username, err := gamelogic.ClientWelcome()
 	if err != nil {
 		log.Printf("could not create a username: %v", err)
+
 		return
 	}
 
@@ -42,12 +44,14 @@ func main() {
 	)
 	if err != nil {
 		log.Printf("could not subscribe to pause: %v", err)
+
 		return
 	}
 
 	pubCh, err := conn.Channel()
 	if err != nil {
 		log.Printf("client: could not create publish channel: %v", err)
+
 		return
 	}
 
@@ -61,6 +65,7 @@ func main() {
 	)
 	if err != nil {
 		log.Printf("could not subscribe to moves: %v", err)
+
 		return
 	}
 
@@ -74,6 +79,7 @@ func main() {
 	)
 	if err != nil {
 		log.Printf("could not subscribe to war recognitions: %v", err)
+
 		return
 	}
 
@@ -82,19 +88,23 @@ func main() {
 		if len(words) == 0 {
 			continue
 		}
+
 		switch words[0] {
 		case "spawn":
 			err := game.CommandSpawn(words)
 			if err != nil {
 				log.Printf("unable to spawn unit: %v: %s", words, err.Error())
+
 				continue
 			}
 		case "move":
 			move, err := game.CommandMove(words)
 			if err != nil {
 				log.Printf("unable to move unit: %v: %s", words, err.Error())
+
 				continue
 			}
+
 			err = pubsub.PublishJSON(
 				pubCh,
 				routing.ExchangePerilTopic,
@@ -104,6 +114,7 @@ func main() {
 			if err != nil {
 				log.Printf("Unable to publish move: %v", err)
 			}
+
 			log.Println("move published successfully")
 		case "status":
 			game.CommandStatus()
@@ -112,16 +123,21 @@ func main() {
 		case "spam":
 			if len(words) != 2 {
 				log.Println("spam needs the number of messages to spam (max 1023); try again")
+
 				continue
 			}
+
 			num, err := strconv.ParseUint(words[1], 10, 10)
 			if err != nil {
 				log.Printf("error parsing number: %s: %v", words[1], err)
+
 				continue
 			}
+
 			for i := range num {
 				msg := gamelogic.GetMaliciousLog()
 				log.Printf("sending message %d/%d: %s\n", i, num, msg)
+
 				err = app.PublishGameLog(pubCh, routing.ExchangePerilTopic, username, routing.GameLog{
 					CurrentTime: time.Now(),
 					Username:    username,
@@ -134,6 +150,7 @@ func main() {
 
 		case "quit":
 			gamelogic.PrintQuit()
+
 			return
 		default:
 			log.Println("Invalid command")

@@ -14,6 +14,7 @@ const ConnectString = "amqp://guest:guest@localhost:5672/"
 
 func main() {
 	fmt.Println("Starting Peril server...")
+
 	conn, err := amqp.Dial(ConnectString)
 	if err != nil {
 		log.Fatalf("could not create amqp connections: %v", err)
@@ -23,6 +24,7 @@ func main() {
 	ch, err := conn.Channel()
 	if err != nil {
 		log.Printf("could not create amqp channel: %v", err)
+
 		return
 	}
 
@@ -45,9 +47,11 @@ func main() {
 		if len(words) == 0 {
 			continue
 		}
+
 		switch words[0] {
 		case "pause":
 			log.Println("Pausing game...")
+
 			err = pubsub.PublishJSON(
 				ch,
 				routing.ExchangePerilDirect,
@@ -61,6 +65,7 @@ func main() {
 			}
 		case "resume":
 			log.Println("Resuming game...")
+
 			err = pubsub.PublishJSON(
 				ch,
 				routing.ExchangePerilDirect,
@@ -76,6 +81,7 @@ func main() {
 			gamelogic.PrintServerHelp()
 		case "quit":
 			log.Println("Quitting game...")
+
 			return
 		default:
 			log.Println("Invalid command")

@@ -35,9 +35,12 @@ func SubscribeJSON[T any](
 		handler,
 		func(b []byte) (T, error) {
 			var body T
-			if err := json.Unmarshal(b, &body); err != nil {
+
+			err := json.Unmarshal(b, &body)
+			if err != nil {
 				return body, fmt.Errorf("failed to unmarshal data: %w", err)
 			}
+
 			return body, nil
 		})
 }
@@ -59,12 +62,15 @@ func SubscribeGob[T any](
 		handler,
 		func(b []byte) (T, error) {
 			var body T
+
 			buf := bytes.NewBuffer(b)
 			decoder := gob.NewDecoder(buf)
+
 			err := decoder.Decode(&body)
 			if err != nil {
 				return body, fmt.Errorf("cannot gob decode message: %w", err)
 			}
+
 			return body, nil
 		})
 }
@@ -81,7 +87,7 @@ func subscribe[T any](
 	subscribeCh, _, err := DeclareAndBind(conn, exchange, queueName, key, simpleQueueType)
 	if err != nil {
 		return fmt.Errorf(
-			"unable to declare and bind queue: %s to exchange: %s: %v",
+			"unable to declare and bind queue: %s to exchange: %s: %w",
 			queueName,
 			exchange,
 			err,
@@ -90,39 +96,47 @@ func subscribe[T any](
 
 	err = subscribeCh.Qos(10, 0, true)
 	if err != nil {
-		return fmt.Errorf("unable to set QoS count: 10: %v", err)
+		return fmt.Errorf("unable to set QoS count: 10: %w", err)
 	}
 
 	ch, err := subscribeCh.Consume(queueName, "", false, false, false, false, nil)
 	if err != nil {
-		return fmt.Errorf("unable to create go channel of amqp Delivery structs: %v", err)
+		return fmt.Errorf("unable to create go channel of amqp Delivery structs: %w", err)
 	}
 
 	go func() {
-		var body T
-		var err error
+		var (
+			body T
+			err  error
+		)
 
 		for msg := range ch {
-
 			body, err = unmarshaller(msg.Body)
 			if err != nil {
 				log.Printf("cannot unmarshal message: %s: %v", msg.MessageId, err)
 			}
+
 			ack := handler(body)
 			switch ack {
 			case Ack:
 				log.Println("Attempting to Ack ...")
-				if err := msg.Ack(false); err != nil {
+
+				err := msg.Ack(false)
+				if err != nil {
 					log.Printf("failed to Ack: %s: %v", msg.MessageId, err)
 				}
 			case NackRequeue:
 				log.Println("Attempting to NackRequeue ...")
-				if err := msg.Nack(false, true); err != nil {
+
+				err := msg.Nack(false, true)
+				if err != nil {
 					log.Printf("failed to NackRequeue: %s: %v", msg.MessageId, err)
 				}
 			case NackDiscard:
 				log.Println("Attempting to NackDiscard ...")
-				if err := msg.Nack(false, false); err != nil {
+
+				err := msg.Nack(false, false)
+				if err != nil {
 					log.Printf("failed to NackDiscard: %s: %v", msg.MessageId, err)
 				}
 			}

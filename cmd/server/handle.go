@@ -16,8 +16,10 @@ func HandlerGameLog() func(routing.GameLog) pubsub.Acktype {
 		err := gamelogic.WriteLog(gamelog)
 		if err != nil {
 			log.Println("error writing gamelog to disk: requeing")
+
 			return pubsub.NackRequeue
 		}
+
 		return pubsub.Ack
 	}
 }

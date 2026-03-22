@@ -33,7 +33,7 @@ func main() {
 		routing.ExchangePerilTopic,
 		routing.GameLogSlug,
 		routing.GameLogSlug+".*",
-		pubsub.Durable,
+		pubsub.SimpleQueueTypeDurable,
 		HandlerGameLog(),
 	)
 	if err != nil {

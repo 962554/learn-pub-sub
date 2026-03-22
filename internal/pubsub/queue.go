@@ -9,8 +9,8 @@ import (
 type SimpleQueueType string
 
 const (
-	Durable   SimpleQueueType = "durable"
-	Transient SimpleQueueType = "transient"
+	SimpleQueueTypeDurable   SimpleQueueType = "durable"
+	SimpleQueueTypeTransient SimpleQueueType = "transient"
 )
 
 func DeclareAndBind(
@@ -34,9 +34,9 @@ func DeclareAndBind(
 	}
 
 	queue, err := ch.QueueDeclare(queueName,
-		queueType == Durable,   // durable
-		queueType == Transient, // autoDelete
-		queueType == Transient, // exclusive
+		queueType == SimpleQueueTypeDurable,   // durable
+		queueType == SimpleQueueTypeTransient, // autoDelete
+		queueType == SimpleQueueTypeTransient, // exclusive
 		false,                  // noWait
 		args,                   // args
 	)

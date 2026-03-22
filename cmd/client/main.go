@@ -39,7 +39,7 @@ func main() {
 		routing.ExchangePerilDirect,
 		routing.PauseKey+"."+username,
 		routing.PauseKey,
-		pubsub.Transient,
+		pubsub.SimpleQueueTypeTransient,
 		app.HandlerPause(game),
 	)
 	if err != nil {
@@ -60,7 +60,7 @@ func main() {
 		routing.ExchangePerilTopic,
 		routing.ArmyMovesPrefix+"."+username,
 		routing.ArmyMovesPrefix+".*",
-		pubsub.Transient,
+		pubsub.SimpleQueueTypeTransient,
 		app.HandlerMove(game, pubCh),
 	)
 	if err != nil {
@@ -74,7 +74,7 @@ func main() {
 		routing.ExchangePerilTopic,
 		routing.WarRecognitionsPrefix,
 		routing.WarRecognitionsPrefix+".*",
-		pubsub.Durable,
+		pubsub.SimpleQueueTypeDurable,
 		app.HandlerWar(game, pubCh),
 	)
 	if err != nil {
